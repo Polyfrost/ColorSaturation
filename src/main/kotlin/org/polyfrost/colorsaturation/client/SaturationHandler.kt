@@ -49,6 +49,11 @@ object SaturationHandler {
 
     @JvmStatic
     fun update() {
+        if (!isActive) {
+            free()
+            return
+        }
+
         val minecraft = Minecraft.getInstance()
         //~ if =1.8.9 '.mainRenderTarget' -> '.renderTarget'
         val renderTarget = minecraft.mainRenderTarget ?: return
