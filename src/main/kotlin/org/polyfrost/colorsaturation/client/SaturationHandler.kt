@@ -204,13 +204,14 @@ import com.mojang.renderpearl.api.vertex.VertexFormat
 import org.polyfrost.colorsaturation.ColorSaturationConstants
 
 object SaturationHandler {
-    private val saturationPipeline by lazy { createPipeline() }
+    private val saturationPipeline by lazy { createPipeline("saturation_pipeline", "post/color_saturation", true) }
+    private val copyPipeline by lazy { createPipeline("copy_pipeline", "post/copy", false) }
 
-    private fun createPipeline(): RenderPipeline {
+    private fun createPipeline(name: String, fragmentShader: String, withConfig: Boolean): RenderPipeline {
         val builder = RenderPipeline.builder()
-            .withLocation(location(ColorSaturationConstants.ID, "saturation_pipeline"))
+            .withLocation(location(ColorSaturationConstants.ID, name))
             .withVertexShader(location(ColorSaturationConstants.ID, "core/fullscreen_triangle"))
-            .withFragmentShader(location(ColorSaturationConstants.ID, "post/color_saturation"))
+            .withFragmentShader(location(ColorSaturationConstants.ID, fragmentShader))
 
         //? if >=26.2 {
         builder.withVertexBinding(0, DefaultVertexFormat.POSITION)
@@ -224,7 +225,9 @@ object SaturationHandler {
         //?} else {
         /*val bindGroupLayout = BindGroupLayout.builder().withSampler("DiffuseSampler")
         *///?}
-        bindGroupLayout.withUniform("SaturationConfig", UniformType.UNIFORM_BUFFER)
+        if (withConfig) {
+            bindGroupLayout.withUniform("SaturationConfig", UniformType.UNIFORM_BUFFER)
+        }
         builder.withBindGroupLayout(bindGroupLayout.build())
         //?}
         //? if <26.2 {
@@ -240,7 +243,9 @@ object SaturationHandler {
             .withColorWrite(true, true)
         *///?}
         //? if <26.2 {
-        /*builder.withUniform("SaturationConfig", UniformType.UNIFORM_BUFFER)
+        /*if (withConfig) {
+            builder.withUniform("SaturationConfig", UniformType.UNIFORM_BUFFER)
+        }
         builder.withSampler("DiffuseSampler")
         *///?}
 
@@ -276,22 +281,16 @@ object SaturationHandler {
         )
 
         val tempTarget = InternalTargetTracker.target ?: return
-        RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(
-            renderTarget.getColorTexture()!!,
-            tempTarget.getColorTexture()!!,
-            0, 0, 0, 0, 0,
-            renderTarget.width,
-            renderTarget.height,
-        )
-        drawPass(renderTarget, tempTarget)
+        drawPass("ColorSaturation/Saturation", saturationPipeline, tempTarget, renderTarget)
+        drawPass("ColorSaturation/Copy", copyPipeline, renderTarget, tempTarget)
     }
 
-    private fun drawPass(output: RenderTarget, input: RenderTarget) {
+    private fun drawPass(label: String, pipeline: RenderPipeline, output: RenderTarget, input: RenderTarget) {
         val commandEncoder = RenderSystem.getDevice().createCommandEncoder()
         val vertexBuffer = FullscreenTriangle.vertexBuffer
 
         commandEncoder.createRenderPass(
-            { "ColorSaturation/Saturation" },
+            { label },
             output.getColorTextureView()!!,
             //? if >=26.2 {
             Optional.empty()
@@ -300,9 +299,9 @@ object SaturationHandler {
             *///?}
         ).use { renderPass ->
             //? if >=26.3 {
-            renderPass.setPipeline(RenderSystem.getCompiledPipeline(saturationPipeline))
+            renderPass.setPipeline(RenderSystem.getCompiledPipeline(pipeline))
             //?} else {
-            /*renderPass.setPipeline(saturationPipeline)
+            /*renderPass.setPipeline(pipeline)
             *///?}
             //? if >=26.2 {
             renderPass.setVertexBuffer(0, vertexBuffer.slice())
@@ -324,7 +323,9 @@ object SaturationHandler {
             *///?} else {
             /*renderPass.bindSampler("DiffuseSampler", input.getColorTextureView()!!)
             *///?}
-            renderPass.setUniform("SaturationConfig", SaturationUniforms.buffer)
+            if (pipeline === saturationPipeline) {
+                renderPass.setUniform("SaturationConfig", SaturationUniforms.buffer)
+            }
             //? if >=26.2 {
             renderPass.draw(FullscreenTriangle.VERTEX_COUNT, 1, 0, 0)
             //?} else {
