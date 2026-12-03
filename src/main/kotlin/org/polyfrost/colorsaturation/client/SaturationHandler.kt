@@ -282,6 +282,7 @@ object SaturationHandler {
 
         val tempTarget = InternalTargetTracker.target ?: return
         drawPass("ColorSaturation/Saturation", saturationPipeline, tempTarget, renderTarget)
+        // Copy back with a draw instead of copyTextureToTexture, which turns the screen black on Intel GPUs
         drawPass("ColorSaturation/Copy", copyPipeline, renderTarget, tempTarget)
     }
 
