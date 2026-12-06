@@ -14,7 +14,7 @@ ColorSaturation is a shader that recolors your world. Crank the saturation up fo
 ## Supported versions
 
 - Minecraft 1.8.9 on Ornithe.
-- Minecraft 1.21.1-26.3 on Fabric.
+- Minecraft 1.21.1, 1.21.11, and 26.1-26.3 on Fabric.
 
 ColorSaturation needs [OneConfig](https://modrinth.com/mod/oneconfig) and Fabric Language Kotlin.
 

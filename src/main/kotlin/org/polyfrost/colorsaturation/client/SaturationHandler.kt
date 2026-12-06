@@ -98,90 +98,6 @@ object SaturationHandler {
 }
 *///?}
 
-//? if >=1.21.4 && <1.21.8 {
-/*import com.google.gson.JsonSyntaxException
-import com.mojang.blaze3d.framegraph.FrameGraphBuilder
-import com.mojang.blaze3d.pipeline.RenderTarget
-import com.mojang.blaze3d.resource.CrossFrameResourcePool
-import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.LevelTargetBundle
-import net.minecraft.client.renderer.PostChain
-import org.apache.logging.log4j.LogManager
-import org.polyfrost.colorsaturation.ColorSaturationConstants
-*///?}
-
-//? if =1.21.5 {
-/*import com.mojang.blaze3d.systems.RenderPass
-import java.util.function.Consumer
-*///?}
-
-//? if >=1.21.4 && <1.21.8 {
-/*object SaturationHandler {
-    private val logger = LogManager.getLogger(SaturationHandler::class.java)
-    private val shaderLocation by lazy { location(ColorSaturationConstants.ID, "color_saturation") }
-
-    @JvmStatic
-    val isActive: Boolean
-        get() = ColorSaturationConfig.isEnabled && !ColorSaturationConfig.isIdentity
-
-    @JvmStatic
-    fun updateShaderUniforms() {
-    }
-
-    @JvmStatic
-    fun free() {
-    }
-
-    @JvmStatic
-    fun render(renderTarget: RenderTarget, resourcePool: CrossFrameResourcePool) {
-        if (!isActive) {
-            return
-        }
-
-        val shader = try {
-            Minecraft.getInstance().shaderManager.getPostChain(shaderLocation, LevelTargetBundle.MAIN_TARGETS)
-        } catch (e: JsonSyntaxException) {
-            logger.error("Could not load color saturation shader", e)
-            null
-        }
-
-        val builder = FrameGraphBuilder()
-        val targetBundle = PostChain.TargetBundle.of(
-            LevelTargetBundle.MAIN_TARGET_ID,
-            builder.importExternal("main", renderTarget),
-        )
-
-        //? if =1.21.5 {
-        shader?.addToFrame(
-            builder,
-            renderTarget.viewWidth,
-            renderTarget.viewHeight,
-            targetBundle,
-            Consumer { renderPass: RenderPass ->
-                renderPass.setUniform("Saturation", ColorSaturationConfig.strength)
-                renderPass.setUniform("Contrast", ColorSaturationConfig.contrast)
-                renderPass.setUniform("Brightness", ColorSaturationConfig.brightness)
-                renderPass.setUniform("Hue", ColorSaturationConfig.hue)
-            }
-        )
-        //?} else {
-        /*shader?.setUniform("Saturation", ColorSaturationConfig.strength)
-        shader?.setUniform("Contrast", ColorSaturationConfig.contrast)
-        shader?.setUniform("Brightness", ColorSaturationConfig.brightness)
-        shader?.setUniform("Hue", ColorSaturationConfig.hue)
-        shader?.addToFrame(
-            builder,
-            renderTarget.viewWidth,
-            renderTarget.viewHeight,
-            targetBundle
-        )
-        *///?}
-
-        builder.execute(resourcePool)
-    }
-}
-*///?}
-
 //? if >1.21.5 {
 import com.mojang.blaze3d.pipeline.RenderTarget
 import com.mojang.renderpearl.api.pipeline.RenderPipeline
@@ -203,7 +119,6 @@ import com.mojang.blaze3d.resource.CrossFrameResourcePool
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.renderpearl.api.pipeline.UniformType
-//? if >=1.21.11
 import com.mojang.renderpearl.api.textures.FilterMode
 import com.mojang.renderpearl.api.vertex.VertexFormat
 import org.polyfrost.colorsaturation.ColorSaturationConstants
@@ -320,14 +235,12 @@ object SaturationHandler {
                 input.getColorTextureView()!!,
                 RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST)
             )
-            //?} elif >=1.21.11 {
+            //?} else {
             /*renderPass.bindTexture(
                 "DiffuseSampler",
                 input.getColorTextureView()!!,
                 RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST)
             )
-            *///?} else {
-            /*renderPass.bindSampler("DiffuseSampler", input.getColorTextureView()!!)
             *///?}
             if (pipeline === saturationPipeline) {
                 renderPass.setUniform("SaturationConfig", SaturationUniforms.buffer)

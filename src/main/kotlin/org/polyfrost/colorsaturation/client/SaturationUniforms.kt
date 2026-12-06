@@ -23,10 +23,7 @@ object SaturationUniforms {
         device.createBuffer(
             { "ColorSaturation_UBO" },
             GpuBuffer.USAGE_UNIFORM or GpuBuffer.USAGE_MAP_WRITE,
-            //? if >=1.21.11 {
             blockSize.toLong()
-            //?} else
-            //blockSize
         )
     }
 

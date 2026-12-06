@@ -66,8 +66,6 @@ public class Mixin_ApplySaturation {
         }
 
         //? if >=1.21.2 {
-        //? if <1.21.11
-        //RenderSystem.resetTextureMatrix();
         //? if >=26.2 {
         SaturationHandler.render(this.mainRenderTarget, this.resourcePool);
         //?} else {
