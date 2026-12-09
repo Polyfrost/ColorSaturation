@@ -122,6 +122,8 @@ import com.mojang.renderpearl.api.pipeline.UniformType
 import com.mojang.renderpearl.api.textures.FilterMode
 import com.mojang.renderpearl.api.vertex.VertexFormat
 import org.polyfrost.colorsaturation.ColorSaturationConstants
+//? if >=26.4
+//import net.minecraft.client.renderer.RenderPassLayouts
 
 object SaturationHandler {
     private val saturationPipeline by lazy { createPipeline("saturation_pipeline", "post/color_saturation", true) }
@@ -212,6 +214,9 @@ object SaturationHandler {
 
         commandEncoder.createRenderPass(
             { label },
+            // both targets are plain RGBA8 colour attachments without depth
+            //? if >=26.4
+            //RenderPassLayouts.COLOR_ONLY,
             output.getColorTextureView()!!,
             //? if >=26.2 {
             Optional.empty()
@@ -220,6 +225,7 @@ object SaturationHandler {
             *///?}
         ).use { renderPass ->
             //? if >=26.3 {
+            //~ if >=26.4 '(pipeline)' -> '(pipeline, renderPass.activeSubpass())'
             renderPass.setPipeline(RenderSystem.getCompiledPipeline(pipeline))
             //?} else {
             /*renderPass.setPipeline(pipeline)
