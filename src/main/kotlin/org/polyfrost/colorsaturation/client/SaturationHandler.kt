@@ -1,22 +1,29 @@
 package org.polyfrost.colorsaturation.client
 
-//? if =1.21.1 || =1.8.9 {
+//? if =1.8.9 {
 /*import com.google.gson.JsonSyntaxException
-import com.mojang.blaze3d.pipeline.RenderTarget
 import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.PostChain
+import net.minecraft.client.render.Effect
+import net.minecraft.client.render.platform.GLX
+import net.minecraft.client.render.platform.GlStateManager
+import net.minecraft.client.render.texture.TextureUtil
+import net.minecraft.client.render.vertex.DefaultVertexFormat
+import net.minecraft.client.render.vertex.Tesselator
 import org.apache.logging.log4j.LogManager
+import org.lwjgl.opengl.GL11
+import org.lwjgl.util.vector.Matrix4f
 import java.io.IOException
-//? if =1.8.9
-//import org.polyfrost.colorsaturation.mixin.client.PostChainAccessor
+import java.nio.ByteBuffer
 
 object SaturationHandler {
     private val logger = LogManager.getLogger(SaturationHandler::class.java)
-    private val shaderLocation = location("minecraft", "shaders/post/color_saturation.json")
 
-    private var postChain: PostChain? = null
-    private var prevWidth = -1
-    private var prevHeight = -1
+    private var effect: Effect? = null
+    private var effectFailed = false
+    private var spareTexture = 0
+    private var spareWidth = 0
+    private var spareHeight = 0
+    private val projection = Matrix4f()
 
     @JvmStatic
     val isActive: Boolean
@@ -24,76 +31,257 @@ object SaturationHandler {
 
     @JvmStatic
     fun updateShaderUniforms() {
-        val chain = postChain ?: return
-        chain.setUniform("Saturation", ColorSaturationConfig.strength)
-        chain.setUniform("Contrast", ColorSaturationConfig.contrast)
-        chain.setUniform("Brightness", ColorSaturationConfig.brightness)
-        chain.setUniform("Hue", ColorSaturationConfig.hue)
     }
-
-    //? if =1.8.9 {
-    /*private fun PostChain.setUniform(name: String, value: Float) {
-        for (pass in (this as PostChainAccessor).passes) {
-            pass.effect.getUniform(name)?.set(value)
-        }
-    }
-    *///?}
 
     @JvmStatic
     fun free() {
-        postChain?.close()
-        postChain = null
-        prevWidth = -1
-        prevHeight = -1
+        effect?.close()
+        effect = null
+        effectFailed = false
+        deleteSpareTexture()
     }
 
     @JvmStatic
-    fun update() {
+    fun render() {
+        if (!isActive || !GLX.useFbo()) {
+            free()
+            return
+        }
+
+        val effect = getEffect() ?: return
+        val target = Minecraft.getInstance().renderTarget ?: return
+        val width = target.width
+        val height = target.height
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val source = target.colorTextureId
+        val output = getSpareTexture(width, height)
+
+        GlStateManager.disableBlend()
+        GlStateManager.disableDepthTest()
+        GlStateManager.disableAlphaTest()
+        GlStateManager.depthMask(false)
+        GlStateManager.colorMask(true, true, true, true)
+        GlStateManager.viewport(0, 0, width, height)
+
+        target.bindWrite(false)
+        GLX.framebufferTexture2D(GLX.GL_FRAMEBUFFER, GLX.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, output, 0)
+        target.colorTextureId = output
+        spareTexture = source
+        GlStateManager.clear(GL11.GL_COLOR_BUFFER_BIT)
+
+        projection.setIdentity()
+        projection.m00 = 2f / w
+        projection.m11 = 2f / -h
+        projection.m22 = -0.0020001999f
+        projection.m03 = -1f
+        projection.m13 = 1f
+        projection.m23 = -1.0001999f
+        effect.setSampler("DiffuseSampler", source)
+        effect.safeGetUniform("ProjMat").set(projection)
+        effect.safeGetUniform("InSize").set(w, h)
+        effect.safeGetUniform("OutSize").set(w, h)
+        effect.safeGetUniform("Saturation").set(ColorSaturationConfig.strength)
+        effect.safeGetUniform("Contrast").set(ColorSaturationConfig.contrast)
+        effect.safeGetUniform("Brightness").set(ColorSaturationConfig.brightness)
+        effect.safeGetUniform("Hue").set(ColorSaturationConfig.hue)
+        effect.apply()
+
+        val tesselator = Tesselator.getInstance()
+        val buffer = tesselator.buffer
+        buffer.begin(GL11.GL_QUADS, DefaultVertexFormat.POSITION)
+        buffer.vertex(0.0, h.toDouble(), 500.0).nextVertex()
+        buffer.vertex(w.toDouble(), h.toDouble(), 500.0).nextVertex()
+        buffer.vertex(w.toDouble(), 0.0, 500.0).nextVertex()
+        buffer.vertex(0.0, 0.0, 500.0).nextVertex()
+        tesselator.end()
+        effect.clear()
+
+        GlStateManager.disableBlend()
+        GlStateManager.depthMask(true)
+    }
+
+    private fun getSpareTexture(width: Int, height: Int): Int {
+        if (spareTexture != 0 && spareWidth == width && spareHeight == height) {
+            return spareTexture
+        }
+
+        deleteSpareTexture()
+        spareTexture = TextureUtil.genTextures()
+        spareWidth = width
+        spareHeight = height
+        GlStateManager.bindTexture(spareTexture)
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST)
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST)
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_CLAMP)
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_CLAMP)
+        GL11.glTexImage2D(
+            GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, width, height, 0,
+            GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, null as ByteBuffer?
+        )
+        return spareTexture
+    }
+
+    private fun deleteSpareTexture() {
+        if (spareTexture != 0) {
+            TextureUtil.deleteTextures(spareTexture)
+            spareTexture = 0
+        }
+    }
+
+    private fun getEffect(): Effect? {
+        if (effect != null || effectFailed) {
+            return effect
+        }
+
+        try {
+            effect = Effect(Minecraft.getInstance().resourceManager, "color_saturation")
+        } catch (e: IOException) {
+            logger.error("Could not load color saturation shader", e)
+        } catch (e: JsonSyntaxException) {
+            logger.error("Could not parse color saturation shader", e)
+        }
+        effectFailed = effect == null
+        return effect
+    }
+}
+*///?}
+
+//? if =1.21.1 {
+/*import com.google.gson.JsonSyntaxException
+import com.mojang.blaze3d.platform.GlConst
+import com.mojang.blaze3d.platform.GlStateManager
+import com.mojang.blaze3d.platform.TextureUtil
+import com.mojang.blaze3d.systems.RenderSystem
+import com.mojang.blaze3d.vertex.BufferUploader
+import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import com.mojang.blaze3d.vertex.Tesselator
+import com.mojang.blaze3d.vertex.VertexFormat
+import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.EffectInstance
+import org.apache.logging.log4j.LogManager
+import org.joml.Matrix4f
+import org.polyfrost.colorsaturation.mixin.client.RenderTargetAccessor
+import java.io.IOException
+
+object SaturationHandler {
+    private val logger = LogManager.getLogger(SaturationHandler::class.java)
+
+    private var effect: EffectInstance? = null
+    private var effectFailed = false
+    private var spareTexture = 0
+    private var spareWidth = 0
+    private var spareHeight = 0
+    private val projection = Matrix4f()
+
+    @JvmStatic
+    val isActive: Boolean
+        get() = ColorSaturationConfig.isEnabled && !ColorSaturationConfig.isIdentity
+
+    @JvmStatic
+    fun updateShaderUniforms() {
+    }
+
+    @JvmStatic
+    fun free() {
+        effect?.close()
+        effect = null
+        effectFailed = false
+        deleteSpareTexture()
+    }
+
+    @JvmStatic
+    fun render() {
         if (!isActive) {
             free()
             return
         }
 
-        val minecraft = Minecraft.getInstance()
-        //~ if =1.8.9 '.mainRenderTarget' -> '.renderTarget'
-        val renderTarget = minecraft.mainRenderTarget ?: return
-        getPostChain(renderTarget)
+        val effect = getEffect() ?: return
+        val target = Minecraft.getInstance().mainRenderTarget
+        val w = target.width.toFloat()
+        val h = target.height.toFloat()
+        val source = target.colorTextureId
+        val output = getSpareTexture(target.width, target.height)
+
+        RenderSystem.disableBlend()
+        RenderSystem.viewport(0, 0, target.width, target.height)
+        RenderSystem.depthFunc(GlConst.GL_ALWAYS)
+        RenderSystem.depthMask(false)
+
+        target.bindWrite(false)
+        GlStateManager._glFramebufferTexture2D(
+            GlConst.GL_FRAMEBUFFER, GlConst.GL_COLOR_ATTACHMENT0, GlConst.GL_TEXTURE_2D, output, 0
+        )
+        (target as RenderTargetAccessor).setColorTextureId(output)
+        spareTexture = source
+        RenderSystem.clear(GlConst.GL_COLOR_BUFFER_BIT, false)
+
+        projection.setOrtho(0f, w, 0f, h, 0.1f, 1000f)
+        effect.setSampler("DiffuseSampler") { source }
+        effect.safeGetUniform("ProjMat").set(projection)
+        effect.safeGetUniform("InSize").set(w, h)
+        effect.safeGetUniform("OutSize").set(w, h)
+        effect.safeGetUniform("Saturation").set(ColorSaturationConfig.strength)
+        effect.safeGetUniform("Contrast").set(ColorSaturationConfig.contrast)
+        effect.safeGetUniform("Brightness").set(ColorSaturationConfig.brightness)
+        effect.safeGetUniform("Hue").set(ColorSaturationConfig.hue)
+        effect.apply()
+
+        val builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION)
+        builder.addVertex(0f, 0f, 500f)
+        builder.addVertex(w, 0f, 500f)
+        builder.addVertex(w, h, 500f)
+        builder.addVertex(0f, h, 500f)
+        BufferUploader.draw(builder.buildOrThrow())
+        effect.clear()
+
+        RenderSystem.depthMask(true)
+        RenderSystem.depthFunc(GlConst.GL_LEQUAL)
     }
 
-    @JvmStatic
-    fun render(tickDelta: Float) {
-        if (!isActive) {
-            return
+    private fun getSpareTexture(width: Int, height: Int): Int {
+        if (spareTexture != 0 && spareWidth == width && spareHeight == height) {
+            return spareTexture
         }
 
-        updateShaderUniforms()
-        postChain?.process(tickDelta)
+        deleteSpareTexture()
+        spareTexture = TextureUtil.generateTextureId()
+        spareWidth = width
+        spareHeight = height
+        GlStateManager._bindTexture(spareTexture)
+        GlStateManager._texParameter(GlConst.GL_TEXTURE_2D, GlConst.GL_TEXTURE_MIN_FILTER, GlConst.GL_NEAREST)
+        GlStateManager._texParameter(GlConst.GL_TEXTURE_2D, GlConst.GL_TEXTURE_MAG_FILTER, GlConst.GL_NEAREST)
+        GlStateManager._texParameter(GlConst.GL_TEXTURE_2D, GlConst.GL_TEXTURE_WRAP_S, GlConst.GL_CLAMP_TO_EDGE)
+        GlStateManager._texParameter(GlConst.GL_TEXTURE_2D, GlConst.GL_TEXTURE_WRAP_T, GlConst.GL_CLAMP_TO_EDGE)
+        GlStateManager._texImage2D(
+            GlConst.GL_TEXTURE_2D, 0, GlConst.GL_RGBA8, width, height, 0,
+            GlConst.GL_RGBA, GlConst.GL_UNSIGNED_BYTE, null
+        )
+        return spareTexture
     }
 
-    private fun getPostChain(renderTarget: RenderTarget): PostChain? {
-        if (postChain != null && renderTarget.viewWidth == prevWidth && renderTarget.viewHeight == prevHeight) {
-            return postChain
+    private fun deleteSpareTexture() {
+        if (spareTexture != 0) {
+            TextureUtil.releaseTextureId(spareTexture)
+            spareTexture = 0
+        }
+    }
+
+    private fun getEffect(): EffectInstance? {
+        if (effect != null || effectFailed) {
+            return effect
         }
 
-        postChain?.close()
-        postChain = null
-
-        return try {
-            val minecraft = Minecraft.getInstance()
-            PostChain(minecraft.textureManager, minecraft.resourceManager, renderTarget, shaderLocation).also {
-                it.resize(renderTarget.viewWidth, renderTarget.viewHeight)
-                postChain = it
-                prevWidth = renderTarget.viewWidth
-                prevHeight = renderTarget.viewHeight
-                updateShaderUniforms()
-            }
+        try {
+            effect = EffectInstance(Minecraft.getInstance().resourceManager, "color_saturation")
         } catch (e: IOException) {
             logger.error("Could not load color saturation shader", e)
-            null
         } catch (e: JsonSyntaxException) {
             logger.error("Could not parse color saturation shader", e)
-            null
         }
+        effectFailed = effect == null
+        return effect
     }
 }
 *///?}
