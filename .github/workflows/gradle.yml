@@ -17,5 +17,4 @@ jobs:
   ci:
     uses: Polyfrost/polyfrost-gradle/.github/workflows/mod-ci.yml@v1
     with:
-      # OneConfig's Maven jar lacks its bundled libraries, so prodSmokeTest can't start it yet
-      smoke-test: false
+      smoke-test: true
