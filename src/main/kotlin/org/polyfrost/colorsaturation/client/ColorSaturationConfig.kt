@@ -40,11 +40,6 @@ object ColorSaturationConfig : Config(
             abs(hue) < 1e-4f
 
     init {
-        for (key in arrayOf("strength", "contrast", "brightness", "hue")) {
-            addCallback(key) {
-                SaturationHandler.updateShaderUniforms()
-            }
-        }
         save()
     }
 }
