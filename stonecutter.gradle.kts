@@ -13,10 +13,6 @@ polyfrost {
 
 stonecutter parameters {
     replacements {
-        string(eval(current.version, "= 1.8.9")) {
-            replace("com.mojang.blaze3d.pipeline.RenderTarget", "net.minecraft.client.render.pipeline.RenderTarget")
-            replace("net.minecraft.client.renderer.PostChain", "net.minecraft.client.render.PostChain")
-        }
         string(eval(current.version, ">= 26.3")) {
             replace("com.mojang.blaze3d.GpuFormat", "com.mojang.renderpearl.api.GpuFormat")
             replace("com.mojang.blaze3d.PrimitiveTopology", "com.mojang.renderpearl.api.pipeline.PrimitiveTopology")
