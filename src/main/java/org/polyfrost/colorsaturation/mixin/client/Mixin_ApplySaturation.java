@@ -1,8 +1,9 @@
 package org.polyfrost.colorsaturation.mixin.client;
 
-//? if >1.8.9
+//? if >1.8.9 {
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+//?}
 import net.minecraft.client.renderer.GameRenderer;
 import org.polyfrost.colorsaturation.client.ColorSaturationConfig;
 import org.polyfrost.colorsaturation.client.SaturationHandler;
@@ -12,19 +13,15 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-//? if >=1.21.2 {
-import com.mojang.blaze3d.resource.CrossFrameResourcePool;
-import com.mojang.blaze3d.systems.RenderSystem;
+//? if >=26.2 {
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import org.spongepowered.asm.mixin.Final;
 //?}
-//? if >=26.2
-import com.mojang.blaze3d.pipeline.RenderTarget;
 
 @Mixin(GameRenderer.class)
 public class Mixin_ApplySaturation {
+    //? if >1.8.9
     @Shadow private Minecraft minecraft;
-    //? if >=1.21.2
-    @Shadow @Final private CrossFrameResourcePool resourcePool;
     //? if >=26.2
     @Shadow @Final private RenderTarget mainRenderTarget;
 
@@ -33,11 +30,8 @@ public class Mixin_ApplySaturation {
             method = "render",
             at = @At(
                     value = "INVOKE",
-                    //? if >=26.3 {
+                    //~ if >=26.3 'doEntityOutline' -> 'blitEntityOutline'
                     target = "Lnet/minecraft/client/renderer/LevelRenderer;blitEntityOutline()V"
-                    //?} else {
-                    /*target = "Lnet/minecraft/client/renderer/LevelRenderer;doEntityOutline()V"
-                    *///?}
             )
     )
     //?} else {
@@ -45,7 +39,7 @@ public class Mixin_ApplySaturation {
             method = "render(FJ)V",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/render/world/WorldRenderer;renderEntityOutlines()V",
+                    target = "Lnet/minecraft/client/renderer/LevelRenderer;renderEntityOutlines()V",
                     shift = At.Shift.AFTER
             )
     )
@@ -65,13 +59,11 @@ public class Mixin_ApplySaturation {
             return;
         }
 
-        //? if >=1.21.2 {
         //? if >=26.2 {
-        SaturationHandler.render(this.mainRenderTarget, this.resourcePool);
-        //?} else {
-        /*SaturationHandler.render(this.minecraft.getMainRenderTarget(), this.resourcePool);
-        *///?}
-        //?} elif >1.8.9 {
+        SaturationHandler.render(this.mainRenderTarget);
+        //?} elif >=1.21.2 {
+        /*SaturationHandler.render(this.minecraft.getMainRenderTarget());
+        *///?} elif >1.8.9 {
         /*SaturationHandler.update();
         SaturationHandler.render(deltaTracker.getGameTimeDeltaPartialTick(false));
         *///?} else {
