@@ -12,19 +12,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-//? if >=1.21.2 {
-import com.mojang.blaze3d.resource.CrossFrameResourcePool;
-import com.mojang.blaze3d.systems.RenderSystem;
+//? if >=26.2 {
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import org.spongepowered.asm.mixin.Final;
 //?}
-//? if >=26.2
-import com.mojang.blaze3d.pipeline.RenderTarget;
 
 @Mixin(GameRenderer.class)
 public class Mixin_ApplySaturation {
     @Shadow private Minecraft minecraft;
-    //? if >=1.21.2
-    @Shadow @Final private CrossFrameResourcePool resourcePool;
     //? if >=26.2
     @Shadow @Final private RenderTarget mainRenderTarget;
 
@@ -67,9 +62,9 @@ public class Mixin_ApplySaturation {
 
         //? if >=1.21.2 {
         //? if >=26.2 {
-        SaturationHandler.render(this.mainRenderTarget, this.resourcePool);
+        SaturationHandler.render(this.mainRenderTarget);
         //?} else {
-        /*SaturationHandler.render(this.minecraft.getMainRenderTarget(), this.resourcePool);
+        /*SaturationHandler.render(this.minecraft.getMainRenderTarget());
         *///?}
         //?} elif >1.8.9 {
         /*SaturationHandler.update();

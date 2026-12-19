@@ -25,8 +25,7 @@ object SaturationHandler {
     val isActive: Boolean
         get() = ColorSaturationConfig.isEnabled && !ColorSaturationConfig.isIdentity
 
-    @JvmStatic
-    fun updateShaderUniforms() {
+    private fun updateShaderUniforms() {
         val chain = postChain ?: return
         chain.setUniform("Saturation", ColorSaturationConfig.strength)
         chain.setUniform("Contrast", ColorSaturationConfig.contrast)
@@ -154,7 +153,6 @@ import java.util.Optional
 //?} else {
 //import com.mojang.blaze3d.platform.DepthTestFunction
 //?}
-import com.mojang.blaze3d.resource.CrossFrameResourcePool
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.renderpearl.api.pipeline.UniformType
@@ -218,16 +216,12 @@ object SaturationHandler {
         get() = ColorSaturationConfig.isEnabled && !ColorSaturationConfig.isIdentity
 
     @JvmStatic
-    fun updateShaderUniforms() {
-    }
-
-    @JvmStatic
     fun free() {
         InternalTargetTracker.free()
     }
 
     @JvmStatic
-    fun render(renderTarget: RenderTarget, resourcePool: CrossFrameResourcePool) {
+    fun render(renderTarget: RenderTarget) {
         if (!isActive) {
             InternalTargetTracker.free()
             return
@@ -248,6 +242,8 @@ object SaturationHandler {
     }
 
     private fun drawPass(label: String, pipeline: RenderPipeline, output: RenderTarget, input: RenderTarget) {
+        val outputView = output.getColorTextureView() ?: return
+        val inputView = input.getColorTextureView() ?: return
         val commandEncoder = RenderSystem.getDevice().createCommandEncoder()
         val vertexBuffer = FullscreenTriangle.vertexBuffer
 
@@ -256,7 +252,7 @@ object SaturationHandler {
             // both targets are plain RGBA8 colour attachments without depth
             //? if >=26.4
             RenderPassLayouts.COLOR_ONLY,
-            output.getColorTextureView()!!,
+            outputView,
             //? if >=26.2 {
             Optional.empty()
             //?} else {
@@ -277,13 +273,13 @@ object SaturationHandler {
             //? if >=26.3 {
             renderPass.setUniform(
                 "DiffuseSampler",
-                input.getColorTextureView()!!,
+                inputView,
                 RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST)
             )
             //?} else {
             /*renderPass.bindTexture(
                 "DiffuseSampler",
-                input.getColorTextureView()!!,
+                inputView,
                 RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST)
             )
             *///?}

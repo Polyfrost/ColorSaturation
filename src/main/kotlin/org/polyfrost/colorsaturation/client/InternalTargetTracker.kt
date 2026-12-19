@@ -23,7 +23,7 @@ object InternalTargetTracker {
         val height = renderTarget.height
 
         //? if >=26.2 {
-        val format = renderTarget.getColorTexture()!!.getFormat()
+        val format = renderTarget.getColorTexture()?.getFormat() ?: return
         if (width == prevWidth && height == prevHeight && format == prevFormat && target != null) {
             return
         }
