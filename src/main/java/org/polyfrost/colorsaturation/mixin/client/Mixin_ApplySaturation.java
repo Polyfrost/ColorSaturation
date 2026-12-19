@@ -1,8 +1,9 @@
 package org.polyfrost.colorsaturation.mixin.client;
 
-//? if >1.8.9
+//? if >1.8.9 {
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+//?}
 import net.minecraft.client.renderer.GameRenderer;
 import org.polyfrost.colorsaturation.client.ColorSaturationConfig;
 import org.polyfrost.colorsaturation.client.SaturationHandler;
@@ -19,6 +20,7 @@ import org.spongepowered.asm.mixin.Final;
 
 @Mixin(GameRenderer.class)
 public class Mixin_ApplySaturation {
+    //? if >1.8.9
     @Shadow private Minecraft minecraft;
     //? if >=26.2
     @Shadow @Final private RenderTarget mainRenderTarget;
@@ -28,11 +30,8 @@ public class Mixin_ApplySaturation {
             method = "render",
             at = @At(
                     value = "INVOKE",
-                    //? if >=26.3 {
+                    //~ if >=26.3 'doEntityOutline' -> 'blitEntityOutline'
                     target = "Lnet/minecraft/client/renderer/LevelRenderer;blitEntityOutline()V"
-                    //?} else {
-                    /*target = "Lnet/minecraft/client/renderer/LevelRenderer;doEntityOutline()V"
-                    *///?}
             )
     )
     //?} else {
@@ -40,16 +39,16 @@ public class Mixin_ApplySaturation {
             method = "render(FJ)V",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/render/world/WorldRenderer;renderEntityOutlines()V",
+                    target = "Lnet/minecraft/client/renderer/LevelRenderer;renderEntityOutlines()V",
                     shift = At.Shift.AFTER
             )
     )
     *///?}
     //? if >=26.3 {
     private void colorsaturation$applySaturation(CallbackInfo ci) {
-    //?} elif >1.8.9 {
-    /*private void colorsaturation$applySaturation(DeltaTracker deltaTracker, boolean renderLevel, CallbackInfo ci) {
-    *///?} else {
+        //?} elif >1.8.9 {
+        /*private void colorsaturation$applySaturation(DeltaTracker deltaTracker, boolean renderLevel, CallbackInfo ci) {
+        *///?} else {
     /*private void colorsaturation$applySaturation(float tickDelta, long startTime, CallbackInfo ci) {
     *///?}
         //? if >1.8.9 {
@@ -60,13 +59,11 @@ public class Mixin_ApplySaturation {
             return;
         }
 
-        //? if >=1.21.2 {
         //? if >=26.2 {
         SaturationHandler.render(this.mainRenderTarget);
-        //?} else {
+        //?} elif >=1.21.2 {
         /*SaturationHandler.render(this.minecraft.getMainRenderTarget());
-        *///?}
-        //?} elif >1.8.9 {
+        *///?} elif >1.8.9 {
         /*SaturationHandler.update();
         SaturationHandler.render(deltaTracker.getGameTimeDeltaPartialTick(false));
         *///?} else {
@@ -79,7 +76,7 @@ public class Mixin_ApplySaturation {
             method = "render(FJ)V",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/render/GameRenderer;renderWorld(FJ)V"
+                    target = "Lnet/minecraft/client/renderer/GameRenderer;renderWorld(FJ)V"
             )
     )
     private void colorsaturation$redirectWorld(float tickDelta, long startTime, CallbackInfo ci) {

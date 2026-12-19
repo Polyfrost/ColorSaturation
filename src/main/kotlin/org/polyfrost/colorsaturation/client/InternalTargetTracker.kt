@@ -15,6 +15,7 @@ object InternalTargetTracker {
 
     private var prevWidth = -1
     private var prevHeight = -1
+
     //? if >=26.2
     private var prevFormat: GpuFormat? = null
 

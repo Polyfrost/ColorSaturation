@@ -10,7 +10,6 @@ import java.io.IOException
 //? if =1.8.9 {
 /*import net.minecraft.client.render.platform.GLX
 import org.lwjgl.opengl.GL11
-import org.polyfrost.colorsaturation.mixin.client.PostChainAccessor
 *///?}
 
 object SaturationHandler {
@@ -35,7 +34,7 @@ object SaturationHandler {
 
     //? if =1.8.9 {
     /*private fun PostChain.setUniform(name: String, value: Float) {
-        for (pass in (this as PostChainAccessor).passes) {
+        for (pass in passes) {
             pass.effect.getUniform(name)?.set(value)
         }
     }
@@ -48,7 +47,7 @@ object SaturationHandler {
 
         restoreMain()
         update()
-        val main = Minecraft.getInstance().renderTarget
+        val main = Minecraft.getInstance().mainRenderTarget
         val world = postChain?.getTempTarget("world") ?: return main.bindWrite(false)
         mainTexture = main.colorTextureId
         attachToMain(main, world.colorTextureId)
@@ -58,7 +57,7 @@ object SaturationHandler {
     fun restoreMain() {
         if (mainTexture == 0) return
 
-        attachToMain(Minecraft.getInstance().renderTarget, mainTexture)
+        attachToMain(Minecraft.getInstance().mainRenderTarget, mainTexture)
         mainTexture = 0
     }
 
@@ -86,7 +85,6 @@ object SaturationHandler {
         }
 
         val minecraft = Minecraft.getInstance()
-        //~ if =1.8.9 '.mainRenderTarget' -> '.renderTarget'
         val renderTarget = minecraft.mainRenderTarget ?: return
         getPostChain(renderTarget)
     }
