@@ -71,8 +71,12 @@ public class Mixin_ApplySaturation {
         //?} else {
         /*SaturationHandler.render(this.minecraft.getMainRenderTarget(), this.resourcePool);
         *///?}
-        //?} else {
-        /*SaturationHandler.render();
+        //?} elif >1.8.9 {
+        /*SaturationHandler.update();
+        SaturationHandler.render(deltaTracker.getGameTimeDeltaPartialTick(false));
+        *///?} else {
+        /*SaturationHandler.update();
+        SaturationHandler.render(tickDelta);
         *///?}
     }
 }
