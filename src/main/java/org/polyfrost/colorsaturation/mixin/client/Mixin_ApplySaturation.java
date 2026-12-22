@@ -75,8 +75,25 @@ public class Mixin_ApplySaturation {
         /*SaturationHandler.update();
         SaturationHandler.render(deltaTracker.getGameTimeDeltaPartialTick(false));
         *///?} else {
-        /*SaturationHandler.update();
-        SaturationHandler.render(tickDelta);
+        /*SaturationHandler.render(tickDelta);
         *///?}
     }
+
+    //? if =1.8.9 {
+    /*@Inject(
+            method = "render(FJ)V",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/render/GameRenderer;renderWorld(FJ)V"
+            )
+    )
+    private void colorsaturation$redirectWorld(float tickDelta, long startTime, CallbackInfo ci) {
+        SaturationHandler.redirectWorld();
+    }
+
+    @Inject(method = "render(FJ)V", at = @At("RETURN"))
+    private void colorsaturation$restoreMain(float tickDelta, long startTime, CallbackInfo ci) {
+        SaturationHandler.restoreMain();
+    }
+    *///?}
 }
