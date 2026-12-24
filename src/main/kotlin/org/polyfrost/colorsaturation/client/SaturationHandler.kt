@@ -7,8 +7,11 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.PostChain
 import org.apache.logging.log4j.LogManager
 import java.io.IOException
-//? if =1.8.9
-//import org.polyfrost.colorsaturation.mixin.client.PostChainAccessor
+//? if =1.8.9 {
+/*import net.minecraft.client.render.platform.GLX
+import org.lwjgl.opengl.GL11
+import org.polyfrost.colorsaturation.mixin.client.PostChainAccessor
+*///?}
 
 object SaturationHandler {
     private val logger = LogManager.getLogger(SaturationHandler::class.java)
@@ -37,6 +40,35 @@ object SaturationHandler {
             pass.effect.getUniform(name)?.set(value)
         }
     }
+
+    private var mainTexture = 0
+
+    @JvmStatic
+    fun redirectWorld() {
+        if (!GLX.useFbo() || !GLX.usePostProcess) return
+
+        restoreMain()
+        update()
+        val main = Minecraft.getInstance().renderTarget
+        val world = postChain?.getTempTarget("world") ?: return main.bindWrite(false)
+        mainTexture = main.colorTextureId
+        attachToMain(main, world.colorTextureId)
+    }
+
+    @JvmStatic
+    fun restoreMain() {
+        if (mainTexture == 0) return
+
+        attachToMain(Minecraft.getInstance().renderTarget, mainTexture)
+        mainTexture = 0
+    }
+
+    private fun attachToMain(main: RenderTarget, texture: Int) {
+        GLX.bindFramebuffer(GLX.GL_FRAMEBUFFER, main.frameBufferId)
+        GLX.framebufferTexture2D(GLX.GL_FRAMEBUFFER, GLX.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, texture, 0)
+        main.colorTextureId = texture
+        main.bindWrite(false)
+    }
     *///?}
 
     @JvmStatic
@@ -62,9 +94,16 @@ object SaturationHandler {
 
     @JvmStatic
     fun render(tickDelta: Float) {
+        //? if =1.8.9 {
+        /*if (mainTexture == 0) {
+            return
+        }
+        restoreMain()
+        *///?} else {
         if (!isActive) {
             return
         }
+        //?}
 
         updateShaderUniforms()
         postChain?.process(tickDelta)
