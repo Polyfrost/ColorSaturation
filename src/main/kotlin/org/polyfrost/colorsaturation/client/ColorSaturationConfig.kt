@@ -13,23 +13,23 @@ object ColorSaturationConfig : Config(
     Category.QOL,
 ) {
     @JvmField
-    @Switch(title = "Enabled")
+    @Switch(title = "colorsaturation.config.enabled")
     var isEnabled = false
 
     @JvmField
-    @Slider(title = "Saturation Strength", min = -1f, max = 5f, step = 0.05f)
+    @Slider(title = "colorsaturation.config.strength", min = -1f, max = 5f, step = 0.05f)
     var strength = 1f
 
     @JvmField
-    @Slider(title = "Contrast", min = 0f, max = 2f, step = 0.05f)
+    @Slider(title = "colorsaturation.config.contrast", min = 0f, max = 2f, step = 0.05f)
     var contrast = 1f
 
     @JvmField
-    @Slider(title = "Brightness", min = 0f, max = 2f, step = 0.05f)
+    @Slider(title = "colorsaturation.config.brightness", min = 0f, max = 2f, step = 0.05f)
     var brightness = 1f
 
     @JvmField
-    @Slider(title = "Hue Shift", min = -180f, max = 180f, step = 1f)
+    @Slider(title = "colorsaturation.config.hue", min = -180f, max = 180f, step = 1f)
     var hue = 0f
 
     @JvmStatic
