@@ -3,6 +3,8 @@ package org.polyfrost.colorsaturation.client
 //? if =1.21.1 || =1.8.9 {
 /*import com.google.gson.JsonSyntaxException
 import com.mojang.blaze3d.pipeline.RenderTarget
+//~ if =1.8.9 'com.mojang.blaze3d.shaders' -> 'net.minecraft.client.render.shaders'
+import com.mojang.blaze3d.shaders.Program
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.PostChain
 import org.apache.logging.log4j.LogManager
@@ -17,6 +19,7 @@ object SaturationHandler {
     private val shaderLocation = location("minecraft", "shaders/post/color_saturation.json")
 
     private var postChain: PostChain? = null
+    private var loadFailed = false
     private var prevWidth = -1
     private var prevHeight = -1
 
@@ -73,6 +76,7 @@ object SaturationHandler {
     fun free() {
         postChain?.close()
         postChain = null
+        loadFailed = false
         prevWidth = -1
         prevHeight = -1
     }
@@ -107,6 +111,7 @@ object SaturationHandler {
     }
 
     private fun getPostChain(renderTarget: RenderTarget): PostChain? {
+        if (loadFailed) return null
         if (postChain != null && renderTarget.viewWidth == prevWidth && renderTarget.viewHeight == prevHeight) {
             return postChain
         }
@@ -114,6 +119,8 @@ object SaturationHandler {
         postChain?.close()
         postChain = null
 
+        // vanilla keeps the shader cached when a chain fails to load, even after a reload
+        Program.Type.FRAGMENT.programs.remove("color_saturation")
         return try {
             val minecraft = Minecraft.getInstance()
             PostChain(minecraft.textureManager, minecraft.resourceManager, renderTarget, shaderLocation).also {
@@ -125,9 +132,11 @@ object SaturationHandler {
             }
         } catch (e: IOException) {
             logger.error("Could not load color saturation shader", e)
+            loadFailed = true
             null
         } catch (e: JsonSyntaxException) {
             logger.error("Could not parse color saturation shader", e)
+            loadFailed = true
             null
         }
     }
