@@ -71,6 +71,14 @@ public class Mixin_ApplySaturation {
         *///?}
     }
 
+    //? if <1.21.2 {
+    /*//~ if =1.8.9 '"reloadShaders"' -> '"reload"'
+    @Inject(method = "reloadShaders", at = @At("HEAD"))
+    private void colorsaturation$dropOutdatedShader(CallbackInfo ci) {
+        SaturationHandler.free();
+    }
+    *///?}
+
     //? if =1.8.9 {
     /*@Inject(
             method = "render(FJ)V",

@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Updated to OneConfig 1.12.1
 
+### Fixed
+
+- Fixed resource packs that change the saturation shader not applying until the window was resized on 1.8.9 and 1.21.1
+- Fixed lag and growing video memory use when a resource pack breaks the saturation shader on 1.8.9 and 1.21.1
+- Fixed the effect staying off until a restart after a resource pack had an incomplete saturation shader on 1.8.9 and 1.21.1
+
 ## [1.3.7] - 2026-12-24
 
 ### Changed
