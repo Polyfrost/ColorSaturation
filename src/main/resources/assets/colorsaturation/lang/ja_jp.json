@@ -1,0 +1,7 @@
+{
+  "colorsaturation.config.enabled": "有効化",
+  "colorsaturation.config.strength": "彩度の強さ",
+  "colorsaturation.config.contrast": "コントラスト",
+  "colorsaturation.config.brightness": "明るさ",
+  "colorsaturation.config.hue": "色相シフト"
+}

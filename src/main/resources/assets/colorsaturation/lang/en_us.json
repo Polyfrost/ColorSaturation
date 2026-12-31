@@ -1,0 +1,7 @@
+{
+  "colorsaturation.config.enabled": "Enabled",
+  "colorsaturation.config.strength": "Saturation Strength",
+  "colorsaturation.config.contrast": "Contrast",
+  "colorsaturation.config.brightness": "Brightness",
+  "colorsaturation.config.hue": "Hue Shift"
+}
