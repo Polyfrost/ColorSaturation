@@ -40,6 +40,7 @@ object ColorSaturationConfig : Config(
             abs(hue) < 1e-4f
 
     init {
+        disableAllUnless("isEnabled")
         save()
     }
 }
